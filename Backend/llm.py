@@ -8,6 +8,8 @@ import json
 import os
 from dotenv import load_dotenv
 
+from rag import build_context, rag_enabled
+
 # Load environment variables from .env file
 load_dotenv()
 
@@ -172,6 +174,14 @@ async def call_llm(symptoms: str, system_prompt: str = None) -> dict:
     """
     if system_prompt is None:
         system_prompt = TRIAGE_SYSTEM_PROMPT
+
+    # Retrieval-augmented triage: add the closest reference notes to the prompt
+    rag_sources = []
+    if system_prompt == TRIAGE_SYSTEM_PROMPT and rag_enabled():
+        context, rag_sources = build_context(symptoms)
+        if context:
+            system_prompt = f"{system_prompt}\n\n{context}"
+            print(f"📚 [RAG] Retrieved: {', '.join(rag_sources)}")
     
     if not LLMConfig.is_configured():
         raise Exception("LLM not configured. Set LLM_ENDPOINT, LLM_API_KEY, and LLM_MODEL in .env")
@@ -238,5 +248,8 @@ async def call_llm(symptoms: str, system_prompt: str = None) -> dict:
         if "specialty_required" in result:
             result["specialty_required"] = normalize_specialty(result["specialty_required"])
         
+        if rag_sources:
+            result["rag_sources"] = rag_sources
+
         print(f"✅ Triage result: Level {result.get('triage_level')}, {result.get('specialty_required')}")
         return result

@@ -10,6 +10,26 @@ AI-powered patient triage and hospital optimization system for the HSE (Health S
 - **Bilingual Support**: Automatic language detection and translation
 - **Custom LLM Support**: Connect your own fine-tuned model
 
+## Retrieval-Augmented Triage (added after the hackathon)
+
+The triage step now retrieves reference notes before calling the model. This was
+added after the hackathon; the hackathon version sent the symptoms to the model
+with the system prompt alone.
+
+- `Backend/knowledge/` holds short reference notes: the five Manchester Triage
+  System levels and the presentations each specialty covers. They are demo
+  material, not clinical guidance.
+- `Backend/rag.py` splits the notes into sections and ranks them against the
+  patient's symptoms with BM25, in plain Python (no extra packages).
+- `Backend/llm.py` adds the top matching sections to the triage system prompt and
+  returns their titles in the triage result as `rag_sources`.
+- Set `RAG_ENABLED=false` to switch it off.
+- Tests: `cd Backend && python -m pytest tests` (needs `pytest`).
+
+Limitation: retrieval runs on the symptoms as typed, and the notes are in
+English, so Irish-language input currently retrieves nothing and the model
+triages it from the prompt alone.
+
 ## Project Structure
 
 ```
